@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Welcome to AquaYield</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Spline+Sans+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="{{ url_for('static', filename='offline.js') }}" defer></script>
+<style>
+:root{
+    --bg-1:#0d2b2b;
+    --bg-2:#0f6e56;
+    --bg-3:#9be7c4;
+    --ink:#eef6f2;
+    --ink-soft:rgba(238,246,242,0.7);
+    --card:rgba(6,22,22,0.6);
+    --accent:#30d69e;
+    --accent-dark:#159b73;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+    font-family:"Sora",sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    background:radial-gradient(1200px 800px at 10% 10%,rgba(155,231,196,0.25),transparent),
+               radial-gradient(800px 600px at 90% 20%,rgba(48,214,158,0.2),transparent),
+               linear-gradient(135deg,var(--bg-1),var(--bg-2));
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:32px 18px;
+}
+.bg-shape{
+    position:fixed;
+    border-radius:50%;
+    filter:blur(0px);
+    opacity:0.4;
+    z-index:0;
+}
+.shape-1{width:380px;height:380px;background:rgba(48,214,158,0.18);top:-120px;left:-80px}
+.shape-2{width:260px;height:260px;background:rgba(155,231,196,0.18);bottom:-80px;right:-40px}
+
+.wrap{
+    max-width:980px;
+    width:100%;
+    display:grid;
+    grid-template-columns:1.1fr 0.9fr;
+    gap:24px;
+    position:relative;
+    z-index:1;
+    margin-top:-12px;
+}
+
+.hero{
+    padding:36px 36px 28px;
+    border-radius:18px;
+    background:var(--card);
+    border:1px solid rgba(255,255,255,0.08);
+    backdrop-filter:blur(6px);
+    box-shadow:0 16px 40px rgba(0,0,0,0.25);
+}
+.brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:18px;
+}
+.logo{
+    width:42px;
+    height:42px;
+    border-radius:12px;
+    background:linear-gradient(135deg,var(--accent),var(--bg-3));
+    display:grid;
+    place-items:center;
+    color:#0b2a22;
+    font-weight:700;
+}
+.logo img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    border-radius:inherit;
+    display:block;
+}
+.brand h1{font-size:22px;letter-spacing:-0.02em}
+
+.hero h2{
+    font-size:34px;
+    line-height:1.15;
+    margin:10px 0 16px;
+    letter-spacing:-0.02em;
+}
+.hero p{
+    font-size:15px;
+    color:var(--ink-soft);
+    max-width:520px;
+}
+
+.pill-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:20px 0 26px;
+}
+.pill{
+    font-size:12px;
+    padding:6px 10px;
+    border-radius:999px;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.12);
+}
+
+.cta-row{display:flex;gap:10px;flex-wrap:wrap}
+.cta{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    height:42px;
+    padding:0 16px;
+    border-radius:10px;
+    text-decoration:none;
+    font-weight:600;
+    font-size:14px;
+    border:1px solid transparent;
+}
+.cta-primary{background:var(--accent);color:#0b2a22}
+.cta-primary:hover{background:var(--bg-3)}
+.cta-ghost{border-color:rgba(255,255,255,0.2);color:var(--ink)}
+.cta-ghost:hover{border-color:rgba(255,255,255,0.4)}
+
+.panel{
+    padding:26px;
+    border-radius:16px;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.15);
+}
+.panel h3{font-size:16px;margin-bottom:12px}
+.panel ul{list-style:none;display:grid;gap:12px}
+.panel li{
+    padding:12px;
+    border-radius:12px;
+    background:rgba(7,29,26,0.6);
+    border:1px solid rgba(255,255,255,0.08);
+}
+.panel .meta{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:6px;
+    font-family:"Spline Sans Mono",monospace;
+}
+
+.footer-note{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:18px;
+}
+
+.video-row{
+    max-width:980px;
+    width:100%;
+    margin-top:22px;
+    position:relative;
+    z-index:1;
+}
+.video-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:14px;
+}
+.video-header h3{
+    font-size:16px;
+    letter-spacing:-0.01em;
+}
+.video-controls{display:flex;gap:8px}
+.video-btn{
+    height:34px;
+    padding:0 12px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,0.18);
+    background:rgba(9,30,27,0.7);
+    color:var(--ink);
+    font-size:12px;
+    cursor:pointer;
+}
+.video-btn:hover{border-color:rgba(255,255,255,0.35)}
+.video-strip{
+    display:flex;
+    gap:16px;
+    overflow-x:auto;
+    padding-bottom:6px;
+    scroll-snap-type:x mandatory;
+    scrollbar-width:thin;
+}
+.video-card{
+    position:relative;
+    min-width:280px;
+    max-width:320px;
+    flex:0 0 auto;
+    border-radius:16px;
+    overflow:hidden;
+    background:rgba(7,29,26,0.7);
+    border:1px solid rgba(255,255,255,0.1);
+    scroll-snap-align:start;
+}
+.video-card img{
+    width:100%;
+    height:190px;
+    object-fit:cover;
+    display:block;
+}
+.video-overlay{
+    position:absolute;
+    inset:auto 0 0 0;
+    padding:12px 14px;
+    background:linear-gradient(180deg,rgba(7,29,26,0),rgba(7,29,26,0.85));
+}
+.video-overlay p{
+    font-size:12px;
+    color:var(--ink);
+}
+
+@media (max-width:900px){
+    .wrap{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body data-page="intro">
+<div class="bg-shape shape-1"></div>
+<div class="bg-shape shape-2"></div>
+
+<div class="wrap">
+    <section class="hero">
+        <div class="brand">
+            <div class="logo">
+                <img src="{{ url_for('static', filename='LOGO.png') }}" alt="AquaYield logo">
+            </div>
+            <h1>AquaYield</h1>
+        </div>
+        <h2>Smart aquaculture insights that keep your ponds thriving.</h2>
+        <p>
+            AquaYield brings together sensor readings, growth simulations, and practical recommendations
+            so you can make confident decisions every day.
+        </p>
+        <div class="pill-row">
+            <span class="pill">Real-time water quality</span>
+            <span class="pill">SGR-driven growth tracking</span>
+            <span class="pill">Actionable alerts</span>
+            <span class="pill">Harvest planning</span>
+        </div>
+        <div class="cta-row">
+            <a class="cta cta-primary" href="{{ url_for('login') }}">Continue to Login</a>
+            <a class="cta cta-ghost" href="{{ url_for('register') }}">Create an Account</a>
+        </div>
+        <div class="footer-note">Monitor. Optimize. Grow with confidence.</div>
+    </section>
+
+    <aside class="panel">
+        <h3>What you can do inside</h3>
+        <ul>
+            <li>
+                Track temperature, dissolved oxygen, pH, salinity, ammonia, and turbidity.
+                <div class="meta">Updated per reading cycle</div>
+            </li>
+            <li>
+                Simulate growth and harvest timelines based on your farm setup.
+                <div class="meta">SGR and yield projections</div>
+            </li>
+            <li>
+                Get practical recommendations when readings drift from target ranges.
+                <div class="meta">Tailored to your species</div>
+            </li>
+        </ul>
+    </aside>
+</div>
+
+<section class="video-row" aria-label="Farm walkthrough photos">
+    <div class="video-header">
+        <h3>Farm walkthroughs from the field</h3>
+        <div class="video-controls">
+            <button class="video-btn" type="button" data-dir="-1">Prev</button>
+            <button class="video-btn" type="button" data-dir="1">Next</button>
+        </div>
+    </div>
+    <div class="video-strip" id="galleryStrip">
+        <article class="video-card">
+            <img src="{{ url_for('static', filename='aquaculture-1.jpg') }}" alt="Pond walk-through with nets" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'640\' height=\'360\'><defs><linearGradient id=\'g\' x1=\'0\' x2=\'1\' y1=\'0\' y2=\'1\'><stop offset=\'0%\' stop-color=\'%230a2a24\'/><stop offset=\'100%\' stop-color=\'%231a5a4a\'/></linearGradient></defs><rect width=\'100%\' height=\'100%\' fill=\'url(%23g)\'/><text x=\'50%\' y=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23eaf6f1\' font-size=\'22\' font-family=\'Sora,Arial\'>Add aquaculture-1.jpg</text></svg>'">
+            <div class="video-overlay">
+                <p>Morning checks at the nursery ponds.</p>
+            </div>
+        </article>
+        <article class="video-card">
+            <img src="{{ url_for('static', filename='aquaculture-2.jpg') }}" alt="Feeding routine at the farm" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'640\' height=\'360\'><defs><linearGradient id=\'g\' x1=\'0\' x2=\'1\' y1=\'0\' y2=\'1\'><stop offset=\'0%\' stop-color=\'%230a2a24\'/><stop offset=\'100%\' stop-color=\'%231a5a4a\'/></linearGradient></defs><rect width=\'100%\' height=\'100%\' fill=\'url(%23g)\'/><text x=\'50%\' y=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23eaf6f1\' font-size=\'22\' font-family=\'Sora,Arial\'>Add aquaculture-2.jpg</text></svg>'">
+            <div class="video-overlay">
+                <p>Feeding routine and sensor placement.</p>
+            </div>
+        </article>
+        <article class="video-card">
+            <img src="{{ url_for('static', filename='aquaculture-3.jpg') }}" alt="Harvest preparation and grading" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'640\' height=\'360\'><defs><linearGradient id=\'g\' x1=\'0\' x2=\'1\' y1=\'0\' y2=\'1\'><stop offset=\'0%\' stop-color=\'%230a2a24\'/><stop offset=\'100%\' stop-color=\'%231a5a4a\'/></linearGradient></defs><rect width=\'100%\' height=\'100%\' fill=\'url(%23g)\'/><text x=\'50%\' y=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23eaf6f1\' font-size=\'22\' font-family=\'Sora,Arial\'>Add aquaculture-3.jpg</text></svg>'">
+            <div class="video-overlay">
+                <p>Harvest prep and water quality tips.</p>
+            </div>
+        </article>
+    </div>
+</section>
+
+<script>
+const strip = document.getElementById("galleryStrip");
+const buttons = document.querySelectorAll(".video-btn");
+const getScrollAmount = () => {
+    const card = strip.querySelector(".video-card");
+    if (!card) return 280;
+    const gap = 16;
+    return card.getBoundingClientRect().width + gap;
+};
+
+let autoTimer = null;
+const startAuto = () => {
+    stopAuto();
+    autoTimer = setInterval(() => {
+        strip.scrollBy({ left: getScrollAmount(), behavior: "smooth" });
+    }, 4500);
+};
+const stopAuto = () => {
+    if (autoTimer) clearInterval(autoTimer);
+    autoTimer = null;
+};
+
+buttons.forEach((button) => {
+    button.addEventListener("click", () => {
+        const dir = Number(button.dataset.dir) || 1;
+        strip.scrollBy({ left: dir * getScrollAmount(), behavior: "smooth" });
+        startAuto();
+    });
+});
+
+strip.addEventListener("pointerenter", stopAuto);
+strip.addEventListener("pointerleave", startAuto);
+startAuto();
+</script>
+</body>
+</html>

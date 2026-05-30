@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - AquaYield</title>
+<script src="{{ url_for('static', filename='offline.js') }}" defer></script>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:#0F6E56;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    position:relative;
+    overflow:hidden;
+}
+
+.bg-video{
+    position:fixed;
+    inset:0;
+    width:100vw;
+    height:100vh;
+    border:0;
+    z-index:0;
+    pointer-events:none;
+    object-fit:cover;
+}
+
+.bg-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(15,110,86,0.7);
+    z-index:1;
+}
+
+.container{
+    background:white;
+    padding:40px;
+    width:320px;
+    border-radius:12px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.2);
+    position:relative;
+    z-index:2;
+}
+
+h2{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.logo-wrap{
+    display:flex;
+    justify-content:center;
+    margin-bottom:12px;
+}
+
+.logo-img{
+    width:64px;
+    height:64px;
+    object-fit:cover;
+    border-radius:12px;
+    display:block;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    margin:10px 0;
+    border-radius:8px;
+    border:1px solid #ccc;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    border:none;
+    background:#1D9E75;
+    color:white;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:16px;
+}
+
+button:hover{
+    background:#0F6E56;
+}
+
+p{
+    text-align:center;
+}
+
+a{
+    color:#1D9E75;
+    text-decoration:none;
+}
+
+.error{
+    color:#b91c1c;
+    background:#fee2e2;
+    padding:8px 10px;
+    border-radius:8px;
+    font-size:13px;
+    margin-bottom:10px;
+    text-align:center;
+}
+</style>
+</head>
+
+<body data-page="login">
+
+<video class="bg-video" autoplay muted loop playsinline>
+    <source src="{{ url_for('static', filename='bg.mp4') }}" type="video/mp4">
+</video>
+<div class="bg-overlay"></div>
+
+<div class="container">
+    <div class="logo-wrap">
+        <img class="logo-img" src="{{ url_for('static', filename='LOGO.png') }}" alt="AquaYield logo">
+    </div>
+    <h2>AquaYield Login</h2>
+
+    {% if error %}
+    <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('login') }}">
+        <input type="email" name="email" placeholder="Email" required>
+        <input type="password" name="password" placeholder="Password" required>
+        <button type="submit">Login</button>
+    </form>
+
+    <p>
+        No account?
+        <a href="{{ url_for('register') }}">Register</a>
+    </p>
+    <p>
+        <a href="{{ url_for('intro') }}">Back to introduction</a>
+    </p>
+</div>
+
+</body>
+</html>

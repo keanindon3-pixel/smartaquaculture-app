@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: smartaquaculture-app
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    autoDeploy: true
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true

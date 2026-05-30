@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sensor Readings - AquaYield</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="{{ url_for('static', filename='offline.js') }}" defer></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#EEF2F0;color:#212529;min-height:100vh}
+body{position:relative;overflow:hidden}
+.bg-video{position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:0;pointer-events:none;object-fit:cover}
+.bg-overlay{position:fixed;inset:0;background:rgba(238,242,240,0.85);z-index:1}
+header,.container{position:relative;z-index:2}
+header{background:#04342C;color:#fff;padding:12px 20px;display:flex;align-items:center;justify-content:space-between}
+header a{color:#fff;text-decoration:none;font-size:12px;opacity:0.85;margin-left:12px}
+.container{max-width:1100px;margin:20px auto;padding:0 16px}
+.card{background:#fff;border-radius:12px;border:1px solid rgba(0,0,0,0.06);padding:18px;margin-bottom:16px}
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hdr h1{font-size:18px}
+.note{font-size:12px;color:#6c757d}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+label{display:block;font-size:11px;color:#6c757d;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.04em}
+input{width:100%;height:36px;border:1px solid #E9ECEF;border-radius:8px;padding:0 10px;font-size:13px}
+.btn{border:none;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:13px;background:#1D9E75;color:#fff;margin-top:10px}
+.table{width:100%;border-collapse:collapse;font-size:12px}
+.table th{text-align:left;padding:8px;border-bottom:1px solid #E9ECEF;color:#6c757d;text-transform:uppercase;font-size:10px;letter-spacing:0.04em}
+.table td{padding:8px;border-bottom:1px solid #F1F3F5}
+.badge{display:inline-block;font-size:10px;background:#E1F5EE;color:#0F6E56;border-radius:10px;padding:2px 6px}
+.chart-wrap{height:240px}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body data-page="readings">
+<video class="bg-video" autoplay muted loop playsinline>
+  <source src="{{ url_for('static', filename='bg.mp4') }}" type="video/mp4">
+</video>
+<div class="bg-overlay"></div>
+<header>
+  <div>Sensor Readings</div>
+  <div>
+    <a href="{{ url_for('pens') }}">Enclosures</a>
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('setups') }}">Setup</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="card">
+    <div class="hdr">
+      <h1>Add Reading</h1>
+      <div class="note" id="offlineNote">Saved to the database</div>
+    </div>
+    <form id="readingForm" method="post" action="{{ url_for('new_reading') }}">
+      <div class="grid">
+        <div>
+          <label>Temp (C)</label>
+          <input type="number" name="temp" step="0.1" required>
+        </div>
+        <div>
+          <label>DO (mg/L)</label>
+          <input type="number" name="do" step="0.01" required>
+        </div>
+        <div>
+          <label>pH</label>
+          <input type="number" name="ph" step="0.01" required>
+        </div>
+        <div>
+          <label>Salinity (ppt)</label>
+          <input type="number" name="salinity" step="0.01" required>
+        </div>
+        <div>
+          <label>Ammonia (mg/L)</label>
+          <input type="number" name="ammonia" step="0.01" required>
+        </div>
+        <div>
+          <label>Turbidity (NTU)</label>
+          <input type="number" name="turbidity" step="0.1" required>
+        </div>
+      </div>
+      <button class="btn" type="submit">Save Reading</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="hdr">
+      <h1>History Chart</h1>
+      <div class="note">Last 50 readings</div>
+    </div>
+    <div class="chart-wrap"><canvas id="readingChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="hdr">
+      <h1>Recent Readings</h1>
+      <div class="note">Latest first</div>
+    </div>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Temp</th>
+          <th>DO</th>
+          <th>pH</th>
+          <th>Salinity</th>
+          <th>Ammonia</th>
+          <th>Turbidity</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="readingBody">
+        {% for r in readings %}
+        <tr>
+          <td><span class="badge">{{ r.created_at }}</span></td>
+          <td>{{ r.temp }}</td>
+          <td>{{ r.do }}</td>
+          <td>{{ r.ph }}</td>
+          <td>{{ r.salinity }}</td>
+          <td>{{ r.ammonia }}</td>
+          <td>{{ r.turbidity }}</td>
+          <td>
+            <form method="post" action="{{ url_for('delete_reading', reading_id=r.id) }}" onsubmit="return confirm('Delete reading?');">
+              <button class="btn" type="submit" style="background:#E24B4A">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const CACHE_KEY = 'aq_readings_cache';
+const PENDING_KEY = 'aq_readings_pending';
+const readingForm = document.getElementById('readingForm');
+const offlineNote = document.getElementById('offlineNote');
+
+const readCache = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
+  } catch (err) {
+    return [];
+  }
+};
+
+const writeCache = (rows) => {
+  localStorage.setItem(CACHE_KEY, JSON.stringify(rows.slice(0, 50)));
+};
+
+const readPending = () => {
+  try {
+    return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]');
+  } catch (err) {
+    return [];
+  }
+};
+
+const writePending = (rows) => {
+  localStorage.setItem(PENDING_KEY, JSON.stringify(rows));
+};
+
+const renderTable = (rows) => {
+  const body = document.getElementById('readingBody');
+  if (!body) {
+    return;
+  }
+  body.innerHTML = rows.map((r) => {
+    const badgeText = r.pending ? `Pending: ${r.created_at}` : r.created_at;
+    const actions = r.id
+      ? `<form method="post" action="/readings/delete/${r.id}" onsubmit="return confirm('Delete reading?');"><button class="btn" type="submit" style="background:#E24B4A">Delete</button></form>`
+      : '';
+    return `<tr>
+      <td><span class="badge">${badgeText}</span></td>
+      <td>${r.temp}</td>
+      <td>${r.do}</td>
+      <td>${r.ph}</td>
+      <td>${r.salinity}</td>
+      <td>${r.ammonia}</td>
+      <td>${r.turbidity}</td>
+      <td>${actions}</td>
+    </tr>`;
+  }).join('');
+};
+
+const syncPending = async () => {
+  if (!navigator.onLine) {
+    return;
+  }
+  const pending = readPending();
+  if (!pending.length) {
+    return;
+  }
+  const response = await fetch("{{ url_for('api_readings_bulk') }}", {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({readings: pending})
+  });
+  if (response.ok) {
+    writePending([]);
+  }
+};
+
+async function loadChart(){
+  let rows = [];
+  if (navigator.onLine) {
+    const res = await fetch("{{ url_for('api_readings') }}");
+    if (res.ok) {
+      rows = await res.json();
+      writeCache(rows);
+      renderTable(rows.slice().reverse());
+    }
+  }
+
+  if (!rows.length) {
+    rows = readCache();
+    if (!rows.length) {
+      return;
+    }
+  }
+
+  renderTable(rows.slice().reverse());
+
+  const labels = rows.map(r => r.created_at.slice(5, 16));
+  const temp = rows.map(r => r.temp);
+  const dO = rows.map(r => r.do);
+  const ph = rows.map(r => r.ph);
+
+  const ctx = document.getElementById('readingChart');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {label:'Temp (C)', data: temp, borderColor:'#7C3AED', backgroundColor:'rgba(124,58,237,0.08)', tension:0.3, fill:true},
+        {label:'DO (mg/L)', data: dO, borderColor:'#1D9E75', backgroundColor:'rgba(29,158,117,0.05)', tension:0.3, fill:false},
+        {label:'pH', data: ph, borderColor:'#BA7517', backgroundColor:'rgba(186,117,23,0.08)', tension:0.3, fill:false},
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {legend: {position: 'top'}},
+      scales: {
+        x: {ticks:{maxTicksLimit:10}},
+        y: {beginAtZero: false}
+      }
+    }
+  });
+}
+readingForm.addEventListener('submit', (event) => {
+  if (navigator.onLine) {
+    return;
+  }
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(readingForm).entries());
+  const reading = {
+    temp: Number(data.temp || 0),
+    do: Number(data.do || 0),
+    ph: Number(data.ph || 0),
+    salinity: Number(data.salinity || 0),
+    ammonia: Number(data.ammonia || 0),
+    turbidity: Number(data.turbidity || 0),
+    created_at: new Date().toISOString(),
+    pending: true,
+  };
+
+  const pending = readPending();
+  pending.push(reading);
+  writePending(pending);
+
+  const cached = readCache();
+  cached.push(reading);
+  writeCache(cached);
+  renderTable(cached.slice().reverse());
+  offlineNote.textContent = 'Offline: reading saved on this device and will sync when online.';
+  readingForm.reset();
+});
+
+syncPending().then(loadChart);
+</script>
+</body>
+</html>

@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AquaYield IoT — SGR Smart Aquaculture Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="{{ url_for('static', filename='offline.js') }}" defer></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --teal-50:#E1F5EE;--teal-500:#1D9E75;--teal-600:#0F6E56;--teal-800:#085041;--teal-900:#04342C;
+  --blue-50:#E6F1FB;--blue-500:#378ADD;--blue-600:#185FA5;--blue-800:#0C447C;
+  --amber-50:#FAEEDA;--amber-200:#EF9F27;--amber-500:#BA7517;
+  --red-50:#FCEBEB;--red-200:#F09595;--red-500:#E24B4A;--red-800:#791F1F;
+  --purple-50:#F3EFFE;--purple-500:#7C3AED;
+  --gray-50:#F8F9FA;--gray-100:#F1F3F5;--gray-200:#E9ECEF;--gray-300:#DEE2E6;
+  --gray-500:#868E96;--gray-700:#495057;--gray-900:#212529;
+  --bg:#EEF2F0;--surface:#FFFFFF;--border:rgba(0,0,0,0.07);
+  --radius:12px;--radius-sm:8px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--gray-900);min-height:100vh;font-size:14px;line-height:1.6}
+
+.bg-video{position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:0;pointer-events:none;object-fit:cover}
+.bg-overlay{position:fixed;inset:0;background:rgba(238,242,240,0.85);z-index:1}
+nav,.page{position:relative;z-index:2}
+
+/* NAV */
+nav{background:var(--teal-900);padding:0 1.5rem;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:100;gap:10px;flex-wrap:wrap}
+.nav-left{display:flex;align-items:center;gap:8px}
+.nav-logo{width:28px;height:28px;background:var(--teal-500);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.nav-title{color:#fff;font-size:15px;font-weight:600;letter-spacing:-0.01em}
+.nav-badge{font-size:10px;background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);padding:2px 7px;border-radius:20px}
+.nav-right{display:flex;align-items:center;gap:8px}
+.iot-pill{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:20px;padding:3px 10px}
+.iot-dot{width:7px;height:7px;border-radius:50%;background:#4ade80}
+.iot-label{font-size:11px;color:rgba(255,255,255,0.7)}
+.lang-toggle{display:flex;background:rgba(255,255,255,0.1);border-radius:20px;padding:2px;gap:2px}
+.lang-btn{padding:3px 10px;border-radius:16px;font-size:11px;font-weight:600;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;color:rgba(255,255,255,0.55);background:transparent;transition:all 0.2s}
+.lang-btn.active{background:#fff;color:var(--teal-900)}
+
+/* PAGE */
+.page{max-width:1200px;margin:0 auto;padding:1.5rem}
+.page-hdr{margin-bottom:1.5rem;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.page-hdr h1{font-size:21px;font-weight:600;letter-spacing:-0.02em}
+.page-hdr p{font-size:13px;color:var(--gray-500);margin-top:2px}
+.pen-pill{display:inline-flex;align-items:center;gap:6px;background:var(--teal-50);border:1px solid rgba(29,158,117,0.2);color:var(--teal-600);font-size:11px;font-weight:600;border-radius:999px;padding:4px 10px;margin-top:6px}
+.setup-btn{display:flex;align-items:center;gap:6px;background:var(--teal-500);color:#fff;border:none;border-radius:var(--radius-sm);padding:8px 14px;font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:background 0.15s;flex-shrink:0}
+.setup-btn:hover{background:var(--teal-600)}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center;padding:1rem}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--radius);padding:1.5rem;width:min(540px,100%);max-height:90vh;overflow-y:auto}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:3px}
+.modal-sub{font-size:12px;color:var(--gray-500);margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--gray-100)}
+.modal-section{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--gray-500);margin:1rem 0 .6rem}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--gray-100)}
+.btn-sec{padding:7px 14px;border-radius:var(--radius-sm);border:1px solid var(--gray-300);background:transparent;font-size:13px;cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--gray-700)}
+.btn-pri{padding:7px 16px;border-radius:var(--radius-sm);background:var(--teal-500);color:#fff;border:none;font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif}
+
+/* FIELDS */
+.field{margin-bottom:0}
+.field label{display:block;font-size:11px;font-weight:500;color:var(--gray-500);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.04em}
+.field input,.field select{width:100%;height:36px;padding:0 10px;border:1px solid var(--gray-200);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--gray-900);background:var(--gray-50);outline:none;transition:border-color 0.15s;-moz-appearance:textfield}
+.field input::-webkit-inner-spin-button{-webkit-appearance:none}
+.field input:focus,.field select:focus{border-color:var(--teal-500);background:#fff;box-shadow:0 0 0 3px rgba(29,158,117,0.1)}
+.field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23868E96' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;padding-right:28px}
+.field-full{grid-column:1/-1}
+
+/* DASHBOARD */
+.dash-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem}
+.span2{grid-column:span 2}
+.span3{grid-column:1/-1}
+
+/* CARDS */
+.card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden}
+.card-hdr{padding:.85rem 1.1rem .7rem;border-bottom:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between}
+.card-hdr-left{display:flex;align-items:center;gap:7px}
+.card-icon{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.ci-teal{background:var(--teal-50)}.ci-blue{background:var(--blue-50)}.ci-amber{background:var(--amber-50)}.ci-red{background:var(--red-50)}.ci-purple{background:var(--purple-50)}
+.card-title{font-size:12px;font-weight:600;color:var(--gray-900)}
+.card-body{padding:1rem}
+
+/* IOT BADGE */
+.iot-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;background:var(--teal-50);color:var(--teal-600);border:1px solid rgba(29,158,117,0.2)}
+.iot-badge-dot{width:5px;height:5px;border-radius:50%;background:var(--teal-500)}
+
+/* SENSORS */
+.sensor-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sensor-card{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-sm);padding:.65rem .8rem;position:relative;overflow:hidden}
+.sensor-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.sensor-card.s-ok::before{background:var(--teal-500)}
+.sensor-card.s-warn::before{background:var(--amber-200)}
+.sensor-card.s-danger::before{background:var(--red-500)}
+.sensor-card.s-na::before{background:var(--gray-300)}
+.s-label{font-size:10px;font-weight:500;color:var(--gray-500);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:2px}
+.s-val{font-size:19px;font-weight:600;font-family:'DM Mono',monospace;letter-spacing:-0.02em;color:var(--gray-900);line-height:1.2}
+.s-unit{font-size:10px;color:var(--gray-500);margin-top:1px}
+.s-status{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:500;padding:1px 6px;border-radius:20px;margin-top:3px}
+.ss-ok{background:var(--teal-50);color:var(--teal-600)}
+.ss-warn{background:var(--amber-50);color:var(--amber-500)}
+.ss-danger{background:var(--red-50);color:var(--red-800)}
+.ss-na{background:var(--gray-100);color:var(--gray-500)}
+
+/* SGR BREAKDOWN */
+.sgr-box{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-sm);padding:.85rem 1rem;margin-bottom:.85rem}
+.sgr-title{font-size:11px;font-weight:600;color:var(--gray-500);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:.6rem}
+.sgr-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--gray-200);font-size:12px}
+.sgr-row:last-child{border-bottom:none;padding-top:6px;margin-top:2px}
+.sgr-row.total{font-weight:600;color:var(--teal-600);font-size:13px}
+.sgr-label{color:var(--gray-700)}
+.sgr-val{font-family:'DM Mono',monospace;font-weight:500}
+.modifier-bar-wrap{display:flex;align-items:center;gap:6px;flex:1;margin:0 8px}
+.modifier-bar-bg{flex:1;height:4px;background:var(--gray-200);border-radius:2px;overflow:hidden}
+.modifier-bar-fill{height:4px;border-radius:2px;transition:width 0.5s ease}
+
+/* HARVEST BOX */
+.harvest-box{background:linear-gradient(135deg,var(--teal-900),var(--teal-800));border-radius:var(--radius-sm);padding:1rem 1.1rem;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:.85rem}
+.h-days{font-size:28px;font-weight:600;letter-spacing:-0.03em;line-height:1}
+.h-sub{font-size:11px;color:rgba(255,255,255,0.55);margin-top:2px}
+.h-date{font-size:13px;font-weight:500;color:rgba(255,255,255,0.9);text-align:right}
+.h-datesub{font-size:10px;color:rgba(255,255,255,0.45);margin-top:2px;text-align:right}
+
+/* PROGRESS */
+.prog-label{display:flex;justify-content:space-between;font-size:11px;color:var(--gray-500);margin-bottom:4px}
+.prog-wrap{height:6px;background:var(--gray-200);border-radius:3px;overflow:hidden;margin-bottom:.85rem}
+.prog-bar{height:6px;border-radius:3px;transition:width 0.6s ease;background:var(--teal-500)}
+
+/* METRICS */
+.met-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.met{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-sm);padding:.7rem .85rem}
+.met.c-teal{background:var(--teal-50);border-color:rgba(29,158,117,0.2)}
+.met.c-blue{background:var(--blue-50);border-color:rgba(24,95,165,0.15)}
+.met.c-amber{background:var(--amber-50);border-color:rgba(186,117,23,0.2)}
+.met.c-red{background:var(--red-50);border-color:rgba(226,75,74,0.2)}
+.met.c-purple{background:var(--purple-50);border-color:rgba(124,58,237,0.15)}
+.m-label{font-size:10px;font-weight:500;color:var(--gray-500);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:2px}
+.m-val{font-size:19px;font-weight:600;color:var(--gray-900);letter-spacing:-0.02em;line-height:1.2}
+.met.c-teal .m-val{color:var(--teal-600)}
+.met.c-blue .m-val{color:var(--blue-800)}
+.met.c-amber .m-val{color:var(--amber-500)}
+.met.c-red .m-val{color:var(--red-800)}
+.met.c-purple .m-val{color:var(--purple-500)}
+.m-unit{font-size:10px;color:var(--gray-500);margin-top:1px}
+
+/* RECS */
+.rec-list{display:flex;flex-direction:column;gap:6px}
+.rec{display:flex;align-items:flex-start;gap:8px;padding:.6rem .8rem;border-radius:var(--radius-sm);border-left:3px solid transparent}
+.rec.r-ok{background:var(--teal-50);border-color:var(--teal-500)}
+.rec.r-warn{background:var(--amber-50);border-color:var(--amber-200)}
+.rec.r-danger{background:var(--red-50);border-color:var(--red-500)}
+.rec-ico{font-size:13px;margin-top:1px;flex-shrink:0}
+.rec-body{font-size:12px;line-height:1.5}
+.rec-title{font-weight:600;margin-bottom:1px}
+
+/* SMS */
+.sms-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--gray-500);margin-bottom:5px;margin-top:.85rem}
+.sms-box{background:var(--gray-900);border-radius:var(--radius-sm);padding:.8rem 1rem;font-family:'DM Mono',monospace;font-size:11px;color:#4ade80;line-height:1.7}
+
+/* WATER PARAMS TABLE */
+.param-table{width:100%;border-collapse:collapse;font-size:12px}
+.param-table th{text-align:left;padding:7px 9px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--gray-500);border-bottom:1px solid var(--gray-200);background:var(--gray-50)}
+.param-table td{padding:7px 9px;border-bottom:1px solid var(--gray-100);vertical-align:middle}
+.param-table tr:last-child td{border-bottom:none}
+.param-table tr:hover td{background:var(--gray-50)}
+.pill{display:inline-block;font-size:10px;font-weight:500;padding:1px 7px;border-radius:20px}
+.pill-ok{background:var(--teal-50);color:var(--teal-600)}
+.pill-warn{background:var(--amber-50);color:var(--amber-500)}
+.pill-danger{background:var(--red-50);color:var(--red-800)}
+
+/* CHART */
+.chart-legend{display:flex;gap:14px;margin-bottom:8px;flex-wrap:wrap}
+.leg-item{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--gray-500)}
+.leg-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.chart-wrap{position:relative;height:200px}
+
+/* SCHEDULE TABLE */
+.sched-table{width:100%;border-collapse:collapse;font-size:12px}
+.sched-table th{text-align:left;padding:7px 9px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--gray-500);border-bottom:1px solid var(--gray-200)}
+.sched-table td{padding:8px 9px;border-bottom:1px solid var(--gray-100);vertical-align:middle}
+.sched-table tr:last-child td{border-bottom:none}
+.sched-table tr.now-row td{background:rgba(29,158,117,0.04)}
+.mini-bar-wrap{height:4px;background:var(--gray-200);border-radius:2px;overflow:hidden;min-width:50px}
+.mini-bar{height:4px;border-radius:2px;background:var(--teal-500)}
+.badge{display:inline-flex;align-items:center;font-size:10px;font-weight:500;padding:2px 7px;border-radius:20px}
+.b-ready{background:var(--teal-50);color:var(--teal-600)}
+.b-growing{background:var(--amber-50);color:var(--amber-500)}
+.b-now{background:var(--blue-50);color:var(--blue-800);border:1px solid rgba(24,95,165,0.2)}
+
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:1rem}
+.tab{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid var(--gray-200);background:transparent;color:var(--gray-500);cursor:pointer;transition:all 0.15s;font-family:'DM Sans',sans-serif}
+.tab.active{background:var(--teal-500);color:#fff;border-color:var(--teal-500)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* ALERT COUNT */
+.alert-count{background:var(--red-500);color:#fff;font-size:9px;font-weight:700;padding:1px 6px;border-radius:20px;min-width:16px;text-align:center}
+
+@media(max-width:900px){.dash-grid{grid-template-columns:1fr 1fr}.span2,.span3{grid-column:1/-1}.sensor-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:580px){.dash-grid{grid-template-columns:1fr}.sensor-grid{grid-template-columns:repeat(2,1fr)}.met-grid{grid-template-columns:1fr 1fr}.nav-badge{display:none}}
+</style>
+</head>
+<body data-page="dashboard">
+
+<video class="bg-video" autoplay muted loop playsinline>
+  <source src="{{ url_for('static', filename='bg.mp4') }}" type="video/mp4">
+</video>
+<div class="bg-overlay"></div>
+
+<nav>
+  <div class="nav-left">
+    <div class="nav-logo">🐟</div>
+    <span class="nav-title">AquaYield IoT</span>
+    <span class="nav-badge">SGR Model · NU Baliwag G10</span>
+  </div>
+  <div class="nav-right">
+    <div class="iot-pill"><div class="iot-dot"></div><span class="iot-label" data-key="iot_status">Latest Reading</span></div>
+    <div class="lang-toggle">
+      <button class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" id="btn-tl" onclick="setLang('tl')">FIL</button>
+    </div>
+    <a href="{{ url_for('pens') }}" style="color:#fff;font-size:12px;text-decoration:none;opacity:0.8">Enclosures</a>
+    <a href="{{ url_for('setups') }}" style="color:#fff;font-size:12px;text-decoration:none;opacity:0.8">Setup</a>
+    <a href="{{ url_for('readings') }}" style="color:#fff;font-size:12px;text-decoration:none;opacity:0.8">Readings</a>
+    <a href="{{ url_for('logout') }}" style="color:#fff;font-size:12px;text-decoration:none;opacity:0.8">Logout</a>
+  </div>
+</nav>
+
+<!-- SETUP MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title" data-key="modal_title">Farm Setup</div>
+    <div class="modal-sub" data-key="modal_sub">Fill in once — data is saved to the database.</div>
+    <form method="post" action="{{ url_for('setup') }}">
+      <div class="modal-section" data-key="ms_species">Species & Stock Info</div>
+      <div class="modal-grid">
+        <div class="field field-full">
+          <label data-key="lbl_species">Fish Species</label>
+          <select id="m-species" name="species">
+            <option value="tilapia" {% if cfg.species == 'tilapia' %}selected{% endif %}>Tilapia (Nile Tilapia)</option>
+            <option value="bangus" {% if cfg.species == 'bangus' %}selected{% endif %}>Bangus (Milkfish)</option>
+            <option value="catfish" {% if cfg.species == 'catfish' %}selected{% endif %}>Hito (Catfish)</option>
+            <option value="carp" {% if cfg.species == 'carp' %}selected{% endif %}>Karpa (Common Carp)</option>
+          </select>
+        </div>
+        <div class="field"><label data-key="lbl_stocked">Fish Stocked</label><input type="number" id="m-stocked" name="stocked" value="{{ cfg.stocked }}" min="1"></div>
+        <div class="field"><label data-key="lbl_initwt">Initial Weight (g)</label><input type="number" id="m-initwt" name="initwt" value="{{ cfg.initwt }}" min="1"></div>
+        <div class="field"><label data-key="lbl_harvestwt">Target Harvest Wt (g)</label><input type="number" id="m-harvestwt" name="harvestwt" value="{{ cfg.harvestwt }}" min="10"></div>
+        <div class="field"><label data-key="lbl_area">Pond Area (sq.m)</label><input type="number" id="m-area" name="area" value="{{ cfg.area }}" min="1"></div>
+      </div>
+      <div class="modal-section" data-key="ms_econ">Economics</div>
+      <div class="modal-grid">
+        <div class="field"><label data-key="lbl_price">Market Price/kg (₱)</label><input type="number" id="m-price" name="price" value="{{ cfg.price }}" min="1"></div>
+        <div class="field"><label data-key="lbl_feedcost">Feed Cost/kg of Feed (₱)</label><input type="number" id="m-feedcost" name="feedcost" value="{{ cfg.feedcost }}" min="1"></div>
+        <div class="field"><label data-key="lbl_fingcost">Fingerling Cost / piece (₱)</label><input type="number" id="m-fingcost" name="fingcost" value="{{ cfg.fingcost }}" min="0" step="0.5"></div>
+        <div class="field"><label data-key="lbl_opcost">Other Operating Costs (₱)</label><input type="number" id="m-opcost" name="opcost" value="{{ cfg.opcost }}" min="0"></div>
+        <div class="field"><label data-key="lbl_simday">Simulate Days Elapsed</label><input type="number" id="m-simday" name="simday" value="{{ cfg.sim_day }}" min="1" max="365"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-sec" type="button" onclick="closeModal()" data-key="btn_cancel">Cancel</button>
+        <button class="btn-pri" type="submit" data-key="btn_save">Save & Start Monitoring</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="page">
+  <div class="page-hdr">
+    <div>
+      <h1 data-key="page_title">Smart Aquaculture Dashboard</h1>
+      <p data-key="page_sub">Database-backed farm setup · Latest sensor reading from database</p>
+      {% if pen_name %}
+      <div class="pen-pill">Current enclosure: {{ pen_name.replace('Pen ', 'Enclosure ') }}</div>
+      {% endif %}
+    </div>
+    <button class="setup-btn" onclick="openModal()">⚙ <span data-key="btn_setup">Farm Setup</span></button>
+  </div>
+
+  <div class="dash-grid">
+
+    <!-- LIVE SENSORS -->
+    <div class="card span3">
+      <div class="card-hdr">
+        <div class="card-hdr-left"><div class="card-icon ci-teal">📡</div><span class="card-title" data-key="card_sensors">Latest Sensor Reading</span></div>
+        <div class="iot-badge"><div class="iot-badge-dot"></div><span data-key="live">DATABASE · latest saved</span></div>
+      </div>
+      <div class="card-body">
+        <div class="sensor-grid" id="sensor-grid"></div>
+        <div style="font-size:11px;color:var(--gray-500);margin-top:.6rem" id="sensor-note"></div>
+      </div>
+    </div>
+
+    <!-- SGR WEIGHT PREDICTION -->
+    <div class="card span2">
+      <div class="card-hdr">
+        <div class="card-hdr-left"><div class="card-icon ci-purple">🧮</div><span class="card-title" data-key="card_sgr">SGR-Based Weight Prediction</span></div>
+        <div class="iot-badge"><div class="iot-badge-dot"></div><span data-key="auto">AUTO-CALCULATED</span></div>
+      </div>
+      <div class="card-body">
+        <!-- SGR Breakdown Box -->
+        <div class="sgr-box">
+          <div class="sgr-title" data-key="sgr_breakdown">How the system predicts your fish weight</div>
+          <div class="sgr-row">
+            <span class="sgr-label" data-key="sgr_base">Base SGR (species default)</span>
+            <span class="sgr-val" id="sgr-base">—</span>
+          </div>
+          <div class="sgr-row">
+            <span class="sgr-label" data-key="sgr_temp">× Temperature modifier</span>
+            <div class="modifier-bar-wrap"><div class="modifier-bar-bg"><div class="modifier-bar-fill" id="bar-temp" style="background:var(--teal-500)"></div></div></div>
+            <span class="sgr-val" id="mod-temp">—</span>
+          </div>
+          <div class="sgr-row">
+            <span class="sgr-label" data-key="sgr_do">× Dissolved O₂ modifier</span>
+            <div class="modifier-bar-wrap"><div class="modifier-bar-bg"><div class="modifier-bar-fill" id="bar-do" style="background:var(--teal-500)"></div></div></div>
+            <span class="sgr-val" id="mod-do">—</span>
+          </div>
+          <div class="sgr-row">
+            <span class="sgr-label" data-key="sgr_ph">× pH modifier</span>
+            <div class="modifier-bar-wrap"><div class="modifier-bar-bg"><div class="modifier-bar-fill" id="bar-ph" style="background:var(--teal-500)"></div></div></div>
+            <span class="sgr-val" id="mod-ph">—</span>
+          </div>
+          <div class="sgr-row">
+            <span class="sgr-label" data-key="sgr_feed">× Feed intake modifier (ammonia proxy)</span>
+            <div class="modifier-bar-wrap"><div class="modifier-bar-bg"><div class="modifier-bar-fill" id="bar-feed" style="background:var(--teal-500)"></div></div></div>
+            <span class="sgr-val" id="mod-feed">—</span>
+          </div>
+          <div class="sgr-row total">
+            <span data-key="sgr_adjusted">= Adjusted SGR (used for prediction)</span>
+            <span class="sgr-val" id="sgr-adj">—</span>
+          </div>
+        </div>
+
+        <!-- Formula display -->
+        <div style="background:var(--gray-900);border-radius:var(--radius-sm);padding:.7rem 1rem;font-family:'DM Mono',monospace;font-size:11px;color:#a5f3d0;line-height:1.9;margin-bottom:.85rem">
+          <span style="color:#6b7280" data-key="formula_comment">// SGR Prediction Formula (auto-computed from saved setup)</span><br>
+          <span id="formula-line1" style="color:#fff"></span><br>
+          <span id="formula-line2" style="color:#4ade80"></span>
+        </div>
+
+        <!-- Harvest countdown -->
+        <div class="harvest-box">
+          <div>
+            <div class="h-days" id="days-left">—</div>
+            <div class="h-sub" data-key="days_harvest">days to harvest window</div>
+          </div>
+          <div>
+            <div class="h-date" id="harvest-date">—</div>
+            <div class="h-datesub" data-key="predicted_date">Predicted harvest date</div>
+          </div>
+        </div>
+
+        <div class="prog-label"><span data-key="growth_prog">Growth progress toward target weight</span><span id="growth-pct" style="font-weight:500">—</span></div>
+        <div class="prog-wrap"><div class="prog-bar" id="prog-bar" style="width:0%"></div></div>
+
+        <div class="met-grid">
+          <div class="met c-purple">
+            <div class="m-label" data-key="m_estweight">Est. Current Weight</div>
+            <div class="m-val" id="r-weight">—</div>
+            <div class="m-unit">grams <span style="font-size:9px;background:var(--purple-50);color:var(--purple-500);border-radius:4px;padding:1px 4px" data-key="iot_calc">Model-based</span></div>
+          </div>
+          <div class="met c-teal">
+            <div class="m-label" data-key="m_yield">Projected Yield</div>
+            <div class="m-val" id="r-yield">—</div>
+            <div class="m-unit">kg</div>
+          </div>
+          <div class="met c-blue">
+            <div class="m-label" data-key="m_profit">Net Profit</div>
+            <div class="m-val" id="r-profit">—</div>
+            <div class="m-unit">₱ &nbsp;<span id="fing-cost-note" style="font-size:9px;color:var(--gray-500)"></span></div>
+          </div>
+          <div class="met">
+            <div class="m-label" data-key="m_stocked">Fish Stocked</div>
+            <div class="m-val" id="r-stocked">—</div>
+            <div class="m-unit" data-key="u_fish">fish</div>
+          </div>
+          <div class="met">
+            <div class="m-label" data-key="m_harvested">Est. Harvested</div>
+            <div class="m-val" id="r-harvested">—</div>
+            <div class="m-unit" data-key="u_fish2">fish</div>
+          </div>
+          <div class="met">
+            <div class="m-label" data-key="m_feed">Feed Required</div>
+            <div class="m-val" id="r-feed">—</div>
+            <div class="m-unit">kg</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECOMMENDATIONS -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-hdr-left"><div class="card-icon ci-amber">💡</div><span class="card-title" data-key="card_recs">Recommendations</span></div>
+        <span class="alert-count" id="alert-count">0</span>
+      </div>
+      <div class="card-body">
+        <div class="rec-list" id="rec-list"></div>
+        <div class="sms-label" data-key="sms_label">SMS / App alert preview</div>
+        <div class="sms-box" id="sms-box"></div>
+      </div>
+    </div>
+
+    <!-- WATER PARAMETERS TABLE -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-hdr-left"><div class="card-icon ci-blue">🌊</div><span class="card-title" data-key="card_params">Water Parameter Status</span></div>
+        <span id="species-label" style="font-size:11px;font-weight:600;color:var(--teal-600);background:var(--teal-50);padding:2px 8px;border-radius:20px"></span>
+      </div>
+      <div class="card-body" style="padding:.75rem">
+        <table class="param-table" id="param-table">
+          <thead><tr>
+            <th data-key="th_param">Parameter</th>
+            <th data-key="th_current">Current</th>
+            <th data-key="th_optimal">Optimal Range</th>
+            <th data-key="th_effect">Status</th>
+          </tr></thead>
+          <tbody id="param-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- GROWTH CHART -->
+    <div class="card span2">
+      <div class="card-hdr">
+        <div class="card-hdr-left"><div class="card-icon ci-blue">📈</div><span class="card-title" data-key="card_chart">SGR Growth Forecast</span></div>
+      </div>
+      <div class="card-body">
+        <div class="chart-legend">
+          <div class="leg-item"><div class="leg-dot" style="background:#7C3AED"></div><span data-key="leg_weight">Est. Weight (g)</span></div>
+          <div class="leg-item"><div class="leg-dot" style="background:#1D9E75"></div><span data-key="leg_biomass">Biomass (kg)</span></div>
+          <div class="leg-item"><div class="leg-dot" style="background:#BA7517;border:1px dashed #BA7517;opacity:0.7"></div><span data-key="leg_target">Target weight</span></div>
+          <div class="leg-item"><div class="leg-dot" style="background:#378ADD;opacity:0.5"></div><span data-key="leg_today">Today</span></div>
+        </div>
+        <div class="chart-wrap"><canvas id="growthChart" role="img" aria-label="SGR-based fish weight growth forecast chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- SCHEDULE -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-hdr-left"><div class="card-icon ci-amber">🗓</div><span class="card-title" data-key="card_sched">Monthly Schedule</span></div>
+      </div>
+      <div class="card-body" style="padding:.75rem">
+        <table class="sched-table">
+          <thead><tr>
+            <th data-key="th_month">Month</th>
+            <th data-key="th_weight">Est. Weight</th>
+            <th data-key="th_progress">Growth</th>
+            <th data-key="th_status">Status</th>
+          </tr></thead>
+          <tbody id="sched-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const CFG = {
+  species: "{{ cfg.species }}",
+  stocked: {{ cfg.stocked }},
+  initwt: {{ cfg.initwt }},
+  harvestwt: {{ cfg.harvestwt }},
+  area: {{ cfg.area }},
+  price: {{ cfg.price }},
+  feedcost: {{ cfg.feedcost }},
+  fingcost: {{ cfg.fingcost }},
+  opcost: {{ cfg.opcost }},
+  simDay: {{ cfg.sim_day }}
+};
+const READING = {{ reading | tojson }};
+const READING_TIME = "{{ reading_time }}";
+let CACHED_READING = null;
+try {
+  CACHED_READING = JSON.parse(localStorage.getItem('aq_last_reading') || 'null');
+} catch (err) {
+  CACHED_READING = null;
+}
+const ACTIVE_READING = READING || CACHED_READING;
+const ACTIVE_READING_TIME = READING_TIME || (CACHED_READING ? (CACHED_READING.created_at || '') : '');
+
+try {
+  localStorage.setItem('aq_setup_cache', JSON.stringify(CFG));
+} catch (err) {
+  // Ignore cache write failures.
+}
+
+if (READING) {
+  const readingToCache = Object.assign({}, READING, {
+    created_at: READING_TIME || new Date().toISOString(),
+  });
+  try {
+    localStorage.setItem('aq_last_reading', JSON.stringify(readingToCache));
+  } catch (err) {
+    // Ignore cache write failures.
+  }
+}
+</script>
+<script>
+/* ══════════════════════════════════════════════
+   TRANSLATIONS
+══════════════════════════════════════════════ */
+const TR = {
+  en:{
+    iot_status:'Latest Reading', live:'DATABASE · latest saved', auto:'AUTO-CALCULATED',
+    page_title:'Smart Aquaculture Dashboard',
+    page_sub:'Database-backed farm setup · Latest sensor reading from database',
+    btn_setup:'Farm Setup', modal_title:'Farm Setup',
+    modal_sub:'Fill in once — data is saved to the database.',
+    ms_species:'Species & Stock Info', ms_econ:'Economics',
+    lbl_species:'Fish Species', lbl_stocked:'Fish Stocked', lbl_initwt:'Initial Weight (g)',
+    lbl_harvestwt:'Target Harvest Wt (g)', lbl_area:'Pond Area (sq.m)',
+    lbl_price:'Market Price/kg (₱)', lbl_feedcost:'Feed Cost/kg of Feed (₱)',
+    lbl_fingcost:'Fingerling Cost / piece (₱)',
+    lbl_opcost:'Other Operating Costs (₱)', lbl_simday:'Simulate Days Elapsed',
+    btn_cancel:'Cancel', btn_save:'Save & Start Monitoring',
+    card_sensors:'Latest Sensor Reading', card_sgr:'SGR-Based Weight Prediction',
+    card_recs:'Recommendations', card_params:'Water Parameter Status',
+    card_chart:'SGR Growth Forecast', card_sched:'Monthly Schedule',
+    sgr_breakdown:'How the system predicts your fish weight (step-by-step)',
+    sgr_base:'Base SGR (published species value)',
+    sgr_temp:'× Temperature modifier (from model default)',
+    sgr_do:'× Dissolved O₂ modifier (from model default)',
+    sgr_ph:'× pH modifier (from model default)',
+    sgr_feed:'× Feed intake modifier (ammonia proxy)',
+    sgr_adjusted:'= Adjusted SGR → used to predict weight',
+    formula_comment:'// SGR Prediction Formula (auto-computed from saved setup)',
+    days_harvest:'days to harvest window', predicted_date:'Predicted harvest date',
+    growth_prog:'Growth progress toward target weight',
+    m_estweight:'Est. Current Weight', m_yield:'Projected Yield', m_profit:'Net Profit',
+    m_stocked:'Fish Stocked', m_harvested:'Est. Harvested', m_feed:'Feed Required',
+    u_fish:'fish', u_fish2:'fish', iot_calc:'Model-based',
+    leg_weight:'Est. Weight (g)', leg_biomass:'Biomass (kg)',
+    leg_target:'Target weight', leg_today:'Today',
+    th_param:'Parameter', th_current:'Current', th_optimal:'Optimal Range', th_effect:'Status',
+    th_month:'Month', th_weight:'Est. Weight', th_progress:'Growth', th_status:'Status',
+    sms_label:'SMS / App alert preview',
+    sensor_note:'Latest reading saved at {time}.',
+    badge_ready:'✓ Ready', badge_growing:'Growing', badge_now:'▶ Now',
+    month_word:'Month', mo_short:'Mo',
+    param_names:{temp:'Temperature',do:'Dissolved O₂',ph:'pH Level',salinity:'Salinity',ammonia:'Ammonia',turbidity:'Turbidity'},
+    status_ok:'Optimal', status_warn:'Warning', status_danger:'Critical', status_na:'N/A',
+    effect_ok:'No growth impact', effect_warn:'Growth slowed', effect_danger:'Fish at risk',
+    rec:{
+      reading_ok:{t:'Latest reading loaded', m:'Calculations use the most recent saved sensor values.'},
+      reading_missing:{t:'No readings saved yet', m:'Add a sensor reading to populate the dashboard.'},
+    },
+    sms_ok:'[AquaYield] Latest reading loaded. Calculations are based on saved data.',
+    sms_missing:'[AquaYield] No readings saved yet. Add a reading to enable calculations.',
+  },
+  tl:{
+    iot_status:'Latest Reading', live:'DATABASE · latest saved', auto:'AWTOMATIKO',
+    page_title:'Smart na Dashboard ng Aquaculture',
+    page_sub:'Database-backed farm setup · Latest sensor reading from database',
+    btn_setup:'Setup ng Bukid', modal_title:'Setup ng Bukid',
+    modal_sub:'Isang beses lang punan — ise-save sa database.',
+    ms_species:'Impormasyon ng Species at Stock', ms_econ:'Ekonomiya',
+    lbl_species:'Uri ng Isda', lbl_stocked:'Bilang ng Isdang Inilagay', lbl_initwt:'Paunang Timbang (g)',
+    lbl_harvestwt:'Target na Timbang sa Pag-aani (g)', lbl_area:'Sukat ng Lawa (sq.m)',
+    lbl_price:'Presyo sa Palengke/kg (₱)', lbl_feedcost:'Gastos sa Pagkain/kg (₱)',
+    lbl_fingcost:'Halaga ng Fingerling / piraso (₱)',
+    lbl_opcost:'Iba pang Gastos sa Operasyon (₱)', lbl_simday:'Simulate: Bilang ng Araw',
+    btn_cancel:'Kanselahin', btn_save:'I-save at Simulan ang Pagmamatyag',
+    card_sensors:'Pinakahuling Sensor Reading', card_sgr:'Pagtataya ng Timbang gamit SGR',
+    card_recs:'Mga Rekomendasyon', card_params:'Katayuan ng Water Parameters',
+    card_chart:'SGR na Tsart ng Paglaki', card_sched:'Iskedyul Bawat Buwan',
+    sgr_breakdown:'Paano tinatantya ng sistema ang timbang ng isda (hakbang-hakbang)',
+    sgr_base:'Base SGR (halaga mula sa pananaliksik)',
+    sgr_temp:'× Modifier ng temperatura (default)',
+    sgr_do:'× Modifier ng Dissolved O₂ (default)',
+    sgr_ph:'× Modifier ng pH (default)',
+    sgr_feed:'× Modifier ng feed intake (ammonia proxy)',
+    sgr_adjusted:'= Adjusted SGR → ginagamit para hulaan ang timbang',
+    formula_comment:'// Pormula ng SGR (mula sa saved setup)',
+    days_harvest:'araw hanggang pag-aani', predicted_date:'Tinatayang petsa ng pag-aani',
+    growth_prog:'Progreso ng paglaki patungo sa target na timbang',
+    m_estweight:'Tinatayang Timbang', m_yield:'Inaasahang Ani', m_profit:'Netong Tubo',
+    m_stocked:'Isdang Inilagay', m_harvested:'Tinatayang Maaani', m_feed:'Kailangang Pagkain',
+    u_fish:'isda', u_fish2:'isda', iot_calc:'Model-based',
+    leg_weight:'Tinatayang Timbang (g)', leg_biomass:'Biomass (kg)',
+    leg_target:'Target na timbang', leg_today:'Ngayon',
+    th_param:'Parameter', th_current:'Kasalukuyan', th_optimal:'Optimal na Hanay', th_effect:'Katayuan',
+    th_month:'Buwan', th_weight:'Tinatayang Timbang', th_progress:'Paglaki', th_status:'Katayuan',
+    sms_label:'Preview ng SMS / App alert',
+    sensor_note:'Pinakahuling reading ay na-save noong {time}.',
+    badge_ready:'✓ Handa na', badge_growing:'Lumalaki pa', badge_now:'▶ Kasalukuyan',
+    month_word:'Buwan', mo_short:'Bw',
+    param_names:{temp:'Temperatura',do:'Dissolved O₂',ph:'Antas ng pH',salinity:'Salinity',ammonia:'Ammonia',turbidity:'Turbidity'},
+    status_ok:'Optimal', status_warn:'Babala', status_danger:'Kritikal', status_na:'N/A',
+    effect_ok:'Walang epekto sa paglaki', effect_warn:'Mabagal ang paglaki', effect_danger:'Nasa panganib ang isda',
+    rec:{
+      reading_ok:{t:'Nagamit ang huling reading', m:'Gamit ang pinakahuling na-save na sensor values.'},
+      reading_missing:{t:'Walang reading pa', m:'Magdagdag ng sensor reading para mapuno ang dashboard.'},
+    },
+    sms_ok:'[AquaYield] Naka-load ang huling reading. Gamit ang saved data sa kalkulasyon.',
+    sms_missing:'[AquaYield] Wala pang reading. Magdagdag para ma-enable ang kalkulasyon.',
+  }
+};
+
+/* ══════════════════════════════════════════════
+   SPECIES DATA — water params + SGR
+══════════════════════════════════════════════ */
+const SP = {
+  tilapia:{
+    name_en:'Tilapia', name_tl:'Tilapia',
+    sgr_base: 2.8,
+    fcr: 1.7,
+    params:{
+      temp:    {opt:[25,32], unit:'°C',   min:20, max:38},
+      do:      {opt:[3,8],   unit:'mg/L', min:1,  max:15},
+      ph:      {opt:[6.5,8.5],unit:'',   min:4,  max:11},
+      salinity:{opt:[0,20],  unit:'ppt',  min:0,  max:36},
+      ammonia: {opt:[0,0.5], unit:'mg/L', min:0,  max:3},
+      turbidity:{opt:[20,60],unit:'NTU',  min:0,  max:200},
+    }
+  },
+  bangus:{
+    name_en:'Bangus', name_tl:'Bangus',
+    sgr_base: 2.5,
+    fcr: 1.8,
+    params:{
+      temp:    {opt:[26,32], unit:'°C',   min:20, max:38},
+      do:      {opt:[4,8],   unit:'mg/L', min:2,  max:15},
+      ph:      {opt:[7,8.5], unit:'',     min:5,  max:11},
+      salinity:{opt:[0,33],  unit:'ppt',  min:0,  max:45},
+      ammonia: {opt:[0,0.5], unit:'mg/L', min:0,  max:3},
+      turbidity:{opt:[15,50],unit:'NTU',  min:0,  max:200},
+    }
+  },
+  catfish:{
+    name_en:'Catfish', name_tl:'Hito',
+    sgr_base: 2.5,
+    fcr: 2.0,
+    params:{
+      temp:    {opt:[24,30], unit:'°C',   min:18, max:35},
+      do:      {opt:[2,8],   unit:'mg/L', min:0.5,max:15},
+      ph:      {opt:[6,8],   unit:'',     min:4,  max:10},
+      salinity:{opt:[0,5],   unit:'ppt',  min:0,  max:10},
+      ammonia: {opt:[0,0.5], unit:'mg/L', min:0,  max:3},
+      turbidity:{opt:[20,60],unit:'NTU',  min:0,  max:200},
+    }
+  },
+  carp:{
+    name_en:'Carp', name_tl:'Karpa',
+    sgr_base: 1.8,
+    fcr: 1.6,
+    params:{
+      temp:    {opt:[20,28], unit:'°C',   min:5,  max:35},
+      do:      {opt:[4,8],   unit:'mg/L', min:2,  max:15},
+      ph:      {opt:[6.5,8.5],unit:'',   min:4,  max:11},
+      salinity:{opt:[0,5],   unit:'ppt',  min:0,  max:10},
+      ammonia: {opt:[0,0.5], unit:'mg/L', min:0,  max:3},
+      turbidity:{opt:[20,50],unit:'NTU',  min:0,  max:200},
+    }
+  }
+};
+
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
+let lang = 'en';
+let cfg  = Object.assign({}, CFG);
+let sensors = {};
+let growthChart = null;
+
+/* ══════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════ */
+function t(k){ return TR[lang][k] ?? TR.en[k] ?? k; }
+function fmt(n,d=0){ return (+n).toLocaleString('en-PH',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function spName(){ return lang==='tl' ? SP[cfg.species].name_tl : SP[cfg.species].name_en; }
+
+function readingSensors(){
+  const base = ACTIVE_READING;
+  if(!base){
+    return {
+      temp: null,
+      do: null,
+      ph: null,
+      salinity: null,
+      ammonia: null,
+      turbidity: null,
+    };
+  }
+  return {
+    temp: base.temp,
+    do: base.do,
+    ph: base.ph,
+    salinity: base.salinity,
+    ammonia: base.ammonia,
+    turbidity: base.turbidity,
+  };
+}
+
+/* ══════════════════════════════════════════════
+   SENSOR STATUS
+══════════════════════════════════════════════ */
+function sensorStatus(key, val){
+  if(val === null || val === undefined || Number.isNaN(val)) return 'na';
+  const p = SP[cfg.species].params[key];
+  if(!p) return 'ok';
+  if(val < p.opt[0] - (p.opt[0] - p.min)*0.3 || val > p.opt[1] + (p.max - p.opt[1])*0.3) return 'danger';
+  if(val < p.opt[0] || val > p.opt[1]) return 'warn';
+  return 'ok';
+}
+
+/* ══════════════════════════════════════════════
+   SGR MODIFIERS — based on static sensor defaults
+══════════════════════════════════════════════ */
+function calcModifiers(){
+  const sp  = SP[cfg.species];
+  const p   = sp.params;
+  if(sensors.temp === null || sensors.do === null || sensors.ph === null){
+    return { tempMod: 0, doMod: 0, phMod: 0, feedMod: 0, adjSGR: 0, doIsCritical: false };
+  }
+  const tmp = sensors.temp;
+  const doV = sensors.do;
+  const phV = sensors.ph;
+
+  const tOpt  = (p.temp.opt[0] + p.temp.opt[1]) / 2;
+  const tRange = (p.temp.opt[1] - p.temp.opt[0]) / 2;
+  let tempMod;
+  if(tmp >= p.temp.opt[0] && tmp <= p.temp.opt[1]){
+    tempMod = 0.85 + 0.15 * (1 - Math.pow((tmp - tOpt)/tRange, 2));
+  } else if(tmp < p.temp.opt[0]){
+    tempMod = Math.max(0.15, 0.85 - 0.08*(p.temp.opt[0]-tmp));
+  } else {
+    tempMod = Math.max(0.10, 0.85 - 0.12*(tmp - p.temp.opt[1]));
+  }
+  tempMod = clamp(tempMod, 0.10, 1.00);
+
+  let doMod;
+  if(doV >= p.do.opt[0]){
+    doMod = 1.00;
+  } else if(doV >= p.do.min * 1.5){
+    doMod = 0.75 + 0.25 * ((doV - p.do.min*1.5) / (p.do.opt[0] - p.do.min*1.5));
+  } else {
+    doMod = Math.max(0.10, 0.40 * (doV / (p.do.min*1.5)));
+  }
+  doMod = clamp(doMod, 0.10, 1.00);
+
+  let phMod;
+  if(phV >= p.ph.opt[0] && phV <= p.ph.opt[1]){
+    phMod = 1.00;
+  } else if(phV < p.ph.opt[0]){
+    phMod = Math.max(0.30, 1.0 - 0.15*(p.ph.opt[0]-phV));
+  } else {
+    phMod = Math.max(0.30, 1.0 - 0.12*(phV - p.ph.opt[1]));
+  }
+  phMod = clamp(phMod, 0.30, 1.00);
+
+  const amV = sensors.ammonia || 0.2;
+  const amBaseline = 0.18;
+  const amExpected = 0.40;
+  let feedMod;
+  const doIsCritical = doV < SP[cfg.species].params.do.min * 1.2;
+  if(doIsCritical){
+    feedMod = 1.00;
+  } else if(amV >= amExpected){
+    feedMod = 1.00;
+  } else if(amV >= amBaseline + 0.08){
+    feedMod = 0.80;
+  } else {
+    feedMod = 0.45;
+  }
+  feedMod = clamp(feedMod, 0.40, 1.00);
+
+  const adjSGR = SP[cfg.species].sgr_base * tempMod * doMod * phMod * feedMod;
+  return { tempMod, doMod, phMod, feedMod, adjSGR, doIsCritical };
+}
+
+function predictWeight(days, mods){
+  const adjSGR = mods ? mods.adjSGR : calcModifiers().adjSGR;
+  return cfg.initwt * Math.exp(adjSGR / 100 * days);
+}
+
+function daysToTarget(mods){
+  const adjSGR = mods ? mods.adjSGR : calcModifiers().adjSGR;
+  if(adjSGR <= 0) return 999;
+  return Math.log(cfg.harvestwt / cfg.initwt) / (adjSGR / 100);
+}
+
+/* ══════════════════════════════════════════════
+   RENDER SENSORS
+══════════════════════════════════════════════ */
+function renderSensors(){
+  const pn = t('param_names');
+  const defs = [
+    {key:'temp',      label:pn.temp,      val:sensors.temp,      unit:'°C',    d:1},
+    {key:'do',        label:pn.do,        val:sensors.do,        unit:'mg/L',  d:2},
+    {key:'ph',        label:pn.ph,        val:sensors.ph,        unit:'',      d:2},
+    {key:'salinity',  label:pn.salinity,  val:sensors.salinity,  unit:'ppt',   d:2},
+    {key:'ammonia',   label:pn.ammonia,   val:sensors.ammonia,   unit:'mg/L',  d:2},
+    {key:'turbidity', label:pn.turbidity, val:sensors.turbidity, unit:'NTU',   d:1},
+  ];
+  const sl = {ok:t('status_ok'), warn:t('status_warn'), danger:t('status_danger'), na:t('status_na')};
+  document.getElementById('sensor-grid').innerHTML = defs.map(d=>{
+    const st = sensorStatus(d.key, d.val);
+    const v = st === 'na' ? '--' : fmt(d.val,d.d);
+    return `<div class="sensor-card s-${st}">
+      <div class="s-label">${d.label}</div>
+      <div class="s-val">${v}</div>
+      <div class="s-unit">${d.unit}</div>
+      <div class="s-status ss-${st}">${sl[st]}</div>
+    </div>`;
+  }).join('');
+  if(ACTIVE_READING_TIME){
+    document.getElementById('sensor-note').textContent = t('sensor_note').replace('{time}', ACTIVE_READING_TIME);
+  } else {
+    document.getElementById('sensor-note').textContent = t('rec').reading_missing.m;
+  }
+}
+
+/* ══════════════════════════════════════════════
+   RENDER SGR BREAKDOWN
+══════════════════════════════════════════════ */
+function renderSGR(mods){
+  const sp = SP[cfg.species];
+  const barColor = (v) => v >= 0.85 ? 'var(--teal-500)' : v >= 0.60 ? 'var(--amber-200)' : 'var(--red-500)';
+
+  if(mods.adjSGR === 0){
+    document.getElementById('sgr-base').textContent = '--';
+    document.getElementById('mod-temp').textContent = '--';
+    document.getElementById('mod-do').textContent   = '--';
+    document.getElementById('mod-ph').textContent   = '--';
+    document.getElementById('mod-feed').textContent  = '--';
+    document.getElementById('sgr-adj').textContent  = '--';
+    document.getElementById('formula-line1').textContent = 'Add a reading to enable SGR calculations.';
+    document.getElementById('formula-line2').textContent = '';
+    return;
+  }
+
+  document.getElementById('sgr-base').textContent = sp.sgr_base.toFixed(2) + '%/day';
+  document.getElementById('mod-temp').textContent = mods.tempMod.toFixed(2) + 'x';
+  document.getElementById('mod-do').textContent   = mods.doMod.toFixed(2) + 'x';
+  document.getElementById('mod-ph').textContent   = mods.phMod.toFixed(2) + 'x';
+  document.getElementById('mod-feed').textContent  = mods.feedMod.toFixed(2) + 'x';
+  document.getElementById('sgr-adj').textContent  = mods.adjSGR.toFixed(3) + '%/day';
+
+  const bars = [
+    {id:'bar-temp', val:mods.tempMod},
+    {id:'bar-do',   val:mods.doMod},
+    {id:'bar-ph',   val:mods.phMod},
+    {id:'bar-feed', val:mods.feedMod},
+  ];
+  bars.forEach(b=>{
+    const el = document.getElementById(b.id);
+    el.style.width = (b.val*100)+'%';
+    el.style.background = barColor(b.val);
+  });
+
+  const wt = predictWeight(cfg.simDay, mods);
+  document.getElementById('formula-line1').textContent =
+    `W = ${cfg.initwt}g × e^(${mods.adjSGR.toFixed(3)}/100 × ${cfg.simDay} days)`;
+  document.getElementById('formula-line2').textContent =
+    `  = ${cfg.initwt}g × e^${(mods.adjSGR/100*cfg.simDay).toFixed(4)} = ${wt.toFixed(1)}g`;
+}
+
+/* ══════════════════════════════════════════════
+   RENDER YIELD METRICS
+══════════════════════════════════════════════ */
+function renderYield(mods){
+  if(mods.adjSGR === 0){
+    document.getElementById('r-weight').textContent    = '--';
+    document.getElementById('r-yield').textContent     = '--';
+    document.getElementById('r-profit').textContent    = '--';
+    const fn = document.getElementById('fing-cost-note');
+    if(fn) fn.textContent = '';
+    document.getElementById('r-stocked').textContent   = '--';
+    document.getElementById('r-harvested').textContent = '--';
+    document.getElementById('r-feed').textContent      = '--';
+    document.getElementById('days-left').textContent   = '--';
+    document.getElementById('growth-pct').textContent  = '--';
+    const pb = document.getElementById('prog-bar');
+    pb.style.width = '0%';
+    pb.style.background = 'var(--gray-300)';
+    document.getElementById('harvest-date').textContent = '--';
+    return { wt:0, totalYield:0, profit:0, pct:0, daysLeft:0, harvested:0 };
+  }
+  const wt       = predictWeight(cfg.simDay, mods);
+  const totalDays = daysToTarget(mods);
+  const daysLeft  = Math.max(0, Math.round(totalDays - cfg.simDay));
+  const pct       = Math.min(100, Math.round((wt - cfg.initwt) / (cfg.harvestwt - cfg.initwt) * 100));
+  const survMod   = mods.doMod < 0.75 ? 0.80 * mods.doMod : 0.87;
+  const harvested = Math.round(cfg.stocked * survMod);
+  const weightGain = Math.max(0, wt - cfg.initwt) / 1000;
+  const totalYield = harvested * weightGain;
+  const feed       = totalYield * SP[cfg.species].fcr;
+  const revenue    = totalYield * cfg.price;
+  const fingTotal  = cfg.stocked * cfg.fingcost;
+  const cost       = feed * cfg.feedcost + fingTotal + cfg.opcost;
+  const profit     = revenue - cost;
+
+  document.getElementById('r-weight').textContent    = fmt(wt,1);
+  document.getElementById('r-yield').textContent     = fmt(totalYield,1);
+  document.getElementById('r-profit').textContent    = '₱'+fmt(profit);
+  const fn = document.getElementById('fing-cost-note');
+  if(fn) fn.textContent = `fingerlings: ₱${fmt(cfg.stocked * cfg.fingcost)} incl.`;
+  document.getElementById('r-stocked').textContent   = fmt(cfg.stocked);
+  document.getElementById('r-harvested').textContent = fmt(harvested);
+  document.getElementById('r-feed').textContent      = fmt(feed,1);
+  document.getElementById('days-left').textContent   = daysLeft;
+  document.getElementById('growth-pct').textContent  = pct+'%';
+
+  const pb = document.getElementById('prog-bar');
+  pb.style.width = pct+'%';
+  pb.style.background = pct>=100?'var(--teal-500)':pct>75?'var(--amber-200)':'var(--teal-500)';
+
+  const hDate = new Date();
+  hDate.setDate(hDate.getDate() + daysLeft);
+  document.getElementById('harvest-date').textContent =
+    hDate.toLocaleDateString(lang==='tl'?'fil-PH':'en-PH',{month:'short',day:'numeric',year:'numeric'});
+
+  return { wt, totalYield, profit, pct, daysLeft, harvested };
+}
+
+/* ══════════════════════════════════════════════
+   RENDER WATER PARAMS TABLE
+══════════════════════════════════════════════ */
+function renderParams(){
+  const sp   = SP[cfg.species];
+  const pn   = t('param_names');
+  const keys = ['temp','do','ph','salinity','ammonia','turbidity'];
+  const sl   = {ok:t('status_ok'), warn:t('status_warn'), danger:t('status_danger')};
+  const vals = {
+    temp:sensors.temp, do:sensors.do, ph:sensors.ph,
+    salinity:sensors.salinity, ammonia:sensors.ammonia, turbidity:sensors.turbidity
+  };
+
+  document.getElementById('param-body').innerHTML = keys.map(k=>{
+    const p  = sp.params[k];
+    const v  = vals[k];
+    const st = sensorStatus(k,v);
+    const valText = st === 'na' ? '--' : `${fmt(v,k==='ammonia'?2:k==='ph'?2:1)} ${p.unit}`;
+    return `<tr>
+      <td style="font-weight:500">${pn[k]}</td>
+      <td style="font-family:'DM Mono',monospace;font-weight:500">${valText}</td>
+      <td style="color:var(--gray-500)">${p.opt[0]}–${p.opt[1]} ${p.unit}</td>
+      <td><span class="pill pill-${st}">${sl[st]}</span></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('species-label').textContent = spName();
+}
+
+/* ══════════════════════════════════════════════
+   RENDER RECOMMENDATIONS
+══════════════════════════════════════════════ */
+function renderRecs(){
+  const recs = READING
+    ? [{cls:'r-ok', ico:'✓', ...t('rec').reading_ok}]
+    : [{cls:'r-warn', ico:'⚠', ...t('rec').reading_missing}];
+  document.getElementById('rec-list').innerHTML = recs.map(r=>
+    `<div class="rec ${r.cls}"><div class="rec-ico">${r.ico}</div><div class="rec-body"><div class="rec-title">${r.t}</div>${r.m}</div></div>`
+  ).join('');
+  document.getElementById('alert-count').textContent = READING ? 0 : 1;
+  document.getElementById('sms-box').textContent = READING ? t('sms_ok') : t('sms_missing');
+}
+
+/* ══════════════════════════════════════════════
+   RENDER CHART
+══════════════════════════════════════════════ */
+function renderChart(mods){
+  if(mods.adjSGR === 0){
+    if(growthChart) growthChart.destroy();
+    return;
+  }
+  const totalDays = Math.max(cfg.simDay + 30, Math.ceil(daysToTarget(mods)) + 15);
+  const step  = Math.max(1, Math.floor(totalDays/14));
+  const labels=[], wts=[], bms=[], targets=[], todayLine=[];
+
+  for(let d=0; d<=totalDays; d+=step){
+    const wt = predictWeight(d, mods);
+    const surv = cfg.stocked * 0.87;
+    const bm = surv * Math.max(0, wt - cfg.initwt) / 1000;
+    labels.push('D'+d);
+    wts.push(parseFloat(wt.toFixed(1)));
+    bms.push(parseFloat(bm.toFixed(1)));
+    targets.push(cfg.harvestwt);
+    todayLine.push(d <= cfg.simDay ? predictWeight(d, mods) : null);
+  }
+
+  if(growthChart) growthChart.destroy();
+  growthChart = new Chart(document.getElementById('growthChart'),{
+    data:{
+      labels,
+      datasets:[
+        {type:'line', label:t('leg_weight'), data:wts, yAxisID:'y',
+          borderColor:'#7C3AED', backgroundColor:'rgba(124,58,237,0.06)',
+          pointRadius:0, fill:true, tension:0.4, borderWidth:2},
+        {type:'line', label:t('leg_biomass'), data:bms, yAxisID:'y2',
+          borderColor:'#1D9E75', backgroundColor:'rgba(29,158,117,0.05)',
+          pointRadius:0, fill:false, tension:0.4, borderWidth:1.5, borderDash:[2,2]},
+        {type:'line', label:t('leg_target'), data:targets, yAxisID:'y',
+          borderColor:'#BA7517', pointRadius:0, fill:false, borderWidth:1.5, borderDash:[5,4]},
+        {type:'line', label:t('leg_today'), data:todayLine, yAxisID:'y',
+          borderColor:'#378ADD', backgroundColor:'rgba(55,138,221,0.08)',
+          pointRadius:0, fill:true, tension:0.4, borderWidth:2},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index', intersect:false},
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(0,0,0,0.04)'}, ticks:{font:{size:10}, maxTicksLimit:8}},
+        y:{position:'left', title:{display:true, text:'Weight (g)', font:{size:10}},
+           grid:{color:'rgba(0,0,0,0.04)'}, ticks:{font:{size:10}}},
+        y2:{position:'right', title:{display:true, text:'Biomass (kg)', font:{size:10}},
+            grid:{drawOnChartArea:false}, ticks:{font:{size:10}}}
+      }
+    }
+  });
+}
+
+/* ══════════════════════════════════════════════
+   RENDER SCHEDULE
+══════════════════════════════════════════════ */
+function renderSchedule(mods){
+  if(mods.adjSGR === 0){
+    document.getElementById('sched-body').innerHTML = '';
+    return;
+  }
+  const totalDays = Math.ceil(daysToTarget(mods));
+  const months    = Math.min(Math.ceil(totalDays/30) + 2, 9);
+  const tbody     = document.getElementById('sched-body');
+  tbody.innerHTML = '';
+
+  for(let m=1; m<=months; m++){
+    const days = m * 30;
+    const wt   = predictWeight(days, mods);
+    const pct  = Math.min(100, Math.round((wt - cfg.initwt) / (cfg.harvestwt - cfg.initwt) * 100));
+    const ready   = wt >= cfg.harvestwt;
+    const isCurrent = days >= cfg.simDay && (days-30) < cfg.simDay;
+    const badge = ready
+      ? `<span class="badge b-ready">${t('badge_ready')}</span>`
+      : isCurrent
+        ? `<span class="badge b-now">${t('badge_now')}</span>`
+        : `<span class="badge b-growing">${t('badge_growing')}</span>`;
+    const tr = document.createElement('tr');
+    if(isCurrent) tr.className = 'now-row';
+    tr.innerHTML =
+      `<td style="font-weight:500">${t('month_word')} ${m}</td>`+
+      `<td style="font-family:'DM Mono',monospace">${fmt(wt,0)} g</td>`+
+      `<td><div class="mini-bar-wrap"><div class="mini-bar" style="width:${pct}%"></div></div></td>`+
+      `<td>${badge}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+/* ══════════════════════════════════════════════
+   FULL REFRESH
+══════════════════════════════════════════════ */
+function refresh(){
+  const mods   = calcModifiers();
+  renderSensors();
+  renderSGR(mods);
+  renderYield(mods);
+  renderParams();
+  renderRecs();
+  renderChart(mods);
+  renderSchedule(mods);
+}
+
+/* ══════════════════════════════════════════════
+   LANGUAGE
+══════════════════════════════════════════════ */
+function setLang(l){
+  lang = l;
+  document.getElementById('btn-en').classList.toggle('active', l==='en');
+  document.getElementById('btn-tl').classList.toggle('active', l==='tl');
+  document.querySelectorAll('[data-key]').forEach(el=>{
+    const k=el.getAttribute('data-key');
+    const v=TR[l][k];
+    if(v!==undefined) el.textContent=v;
+  });
+  refresh();
+}
+
+/* ══════════════════════════════════════════════
+   MODAL
+══════════════════════════════════════════════ */
+function openModal(){
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){ document.getElementById('modal').classList.remove('open'); }
+
+/* ══════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════ */
+sensors = readingSensors();
+refresh();
+</script>
+</body>
+</html>

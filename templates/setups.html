@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Farm Setup - AquaYield</title>
+<script src="{{ url_for('static', filename='offline.js') }}" defer></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#EEF2F0;color:#212529;min-height:100vh}
+body{position:relative;overflow:hidden}
+.bg-video{position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:0;pointer-events:none;object-fit:cover}
+.bg-overlay{position:fixed;inset:0;background:rgba(238,242,240,0.85);z-index:1}
+header,.container{position:relative;z-index:2}
+header{background:#04342C;color:#fff;padding:12px 20px;display:flex;align-items:center;justify-content:space-between}
+header a{color:#fff;text-decoration:none;font-size:12px;opacity:0.85;margin-left:12px}
+.container{max-width:900px;margin:20px auto;padding:0 16px}
+.card{background:#fff;border-radius:12px;border:1px solid rgba(0,0,0,0.06);padding:18px}
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hdr h1{font-size:18px}
+.note{font-size:12px;color:#6c757d}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
+label{display:block;font-size:11px;color:#6c757d;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.04em}
+input,select{width:100%;height:36px;border:1px solid #E9ECEF;border-radius:8px;padding:0 10px;font-size:13px}
+.footer{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+.btn{border:none;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:13px}
+.btn-primary{background:#1D9E75;color:#fff}
+.btn-secondary{background:#fff;border:1px solid #DEE2E6}
+.btn-danger{background:#E24B4A;color:#fff}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-page="setups">
+<video class="bg-video" autoplay muted loop playsinline>
+  <source src="{{ url_for('static', filename='bg.mp4') }}" type="video/mp4">
+</video>
+<div class="bg-overlay"></div>
+<header>
+  <div>AquaYield Setup</div>
+  <div>
+    <a href="{{ url_for('pens') }}">Enclosures</a>
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('readings') }}">Readings</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="card">
+    <div class="hdr">
+      <h1>Farm Setup</h1>
+      <div class="note" id="setupNote">Save updates to store in database</div>
+    </div>
+
+    <form id="setupForm" method="post" action="{{ url_for('setup') }}">
+      <div class="grid">
+        <div class="full">
+          <label>Fish Species</label>
+          <select name="species">
+            <option value="tilapia" {% if cfg.species == 'tilapia' %}selected{% endif %}>Tilapia (Nile Tilapia)</option>
+            <option value="bangus" {% if cfg.species == 'bangus' %}selected{% endif %}>Bangus (Milkfish)</option>
+            <option value="catfish" {% if cfg.species == 'catfish' %}selected{% endif %}>Hito (Catfish)</option>
+            <option value="carp" {% if cfg.species == 'carp' %}selected{% endif %}>Karpa (Common Carp)</option>
+          </select>
+        </div>
+        <div>
+          <label>Fish Stocked</label>
+          <input type="number" name="stocked" value="{{ cfg.stocked }}" min="1">
+        </div>
+        <div>
+          <label>Initial Weight (g)</label>
+          <input type="number" name="initwt" value="{{ cfg.initwt }}" min="1">
+        </div>
+        <div>
+          <label>Target Harvest Wt (g)</label>
+          <input type="number" name="harvestwt" value="{{ cfg.harvestwt }}" min="10">
+        </div>
+        <div>
+          <label>Pond Area (sq.m)</label>
+          <input type="number" name="area" value="{{ cfg.area }}" min="1">
+        </div>
+        <div>
+          <label>Market Price/kg (Php)</label>
+          <input type="number" name="price" value="{{ cfg.price }}" min="1">
+        </div>
+        <div>
+          <label>Feed Cost/kg (Php)</label>
+          <input type="number" name="feedcost" value="{{ cfg.feedcost }}" min="1">
+        </div>
+        <div>
+          <label>Fingerling Cost / piece (Php)</label>
+          <input type="number" name="fingcost" value="{{ cfg.fingcost }}" min="0" step="0.5">
+        </div>
+        <div>
+          <label>Other Operating Costs (Php)</label>
+          <input type="number" name="opcost" value="{{ cfg.opcost }}" min="0">
+        </div>
+        <div>
+          <label>Simulate Days Elapsed</label>
+          <input type="number" name="simday" value="{{ cfg.sim_day }}" min="1" max="365">
+        </div>
+      </div>
+
+      <div class="footer">
+        <button class="btn btn-primary" type="submit">Save Setup</button>
+      </div>
+    </form>
+
+    {% if has_setup %}
+    <form method="post" action="{{ url_for('delete_setup') }}" onsubmit="return confirm('Delete setup?');" style="margin-top:10px">
+      <button class="btn btn-danger" type="submit">Delete Setup</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+</div>
+
+<script>
+const setupForm = document.getElementById('setupForm');
+const setupNote = document.getElementById('setupNote');
+const SETUP_KEY = 'aq_setup_cache';
+
+const readSetup = () => {
+  try {
+    return JSON.parse(localStorage.getItem(SETUP_KEY) || 'null');
+  } catch (err) {
+    return null;
+  }
+};
+
+const collectSetup = () => {
+  const data = {};
+  new FormData(setupForm).forEach((value, key) => {
+    data[key] = value;
+  });
+  return data;
+};
+
+const applySetup = (data) => {
+  if (!data) {
+    return;
+  }
+  Object.keys(data).forEach((key) => {
+    const field = setupForm.querySelector(`[name="${key}"]`);
+    if (field && !field.value) {
+      field.value = data[key];
+    }
+  });
+};
+
+applySetup(readSetup());
+
+setupForm.addEventListener('submit', (event) => {
+  if (!navigator.onLine) {
+    event.preventDefault();
+    localStorage.setItem(SETUP_KEY, JSON.stringify(collectSetup()));
+    setupNote.textContent = 'Offline: setup saved on this device. Re-save when online to sync.';
+    return;
+  }
+  localStorage.setItem(SETUP_KEY, JSON.stringify(collectSetup()));
+});
+</script>
+</body>
+</html>
